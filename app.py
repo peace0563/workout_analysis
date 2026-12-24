@@ -54,9 +54,10 @@ def main():
             if path == '/favicon.ico':
                 return self.respond(204, b'', 'image/x-icon')
             return self.respond(404, b'Not found', 'text/plain; charset=utf-8')
-
-    server = ThreadingHTTPServer(('127.0.0.1', args.port), Handler)
-    print(f'Hevy dashboard: http://127.0.0.1:{args.port}', flush=True)
+    port = int(os.environ.get("PORT", args.port))
+    host = "0.0.0.0" if os.getenv("RENDER") == "true" else "127.0.0.1"
+    server = ThreadingHTTPServer((host, port), Handler)
+    print(f'Hevy dashboard: http://{host}:{args.port}', flush=True)
     print(f'Watching CSV folder: {folder}', flush=True)
     print('Press Ctrl+C to stop the server.', flush=True)
     try:
