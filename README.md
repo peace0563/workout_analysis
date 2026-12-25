@@ -1,53 +1,53 @@
-# Hevy Muscle Progress — local website
+# Muscle Progress 2 – upgrade for Hevy workout analytics
 
-A standalone version of your muscle-wise dashboard. No Hevy Pro, API key, Node.js, dependencies, or internet connection required.
+This is a drop-in source upgrade for the earlier Hevy dashboard. It retains the original muscle map, date filters, workout folder, full-history/merge workflow and Render authentication. It does not require new Python dependencies or Hevy Pro.
 
-## Run it
+## Upgrade your existing repository without losing data
 
-Install Python 3 if you do not have it. Extract the ZIP and open a terminal in the Hevy_Muscle_Progress directory.
+1. Make a backup or new Git branch.
+2. Replace **index.html**, **app.py** and **requirements.txt** with the files in this package. Add **analytics.js** and **test_analytics.js** at the same repository root. Replace or merge README.md.
+3. Keep your existing `workouts/` directory and CSV exports unchanged. This upgrade ZIP deliberately contains no personal CSV data.
+4. Commit and push the code to GitHub, then redeploy your Render service. Your existing `hevy-muscle-local-v1` browser settings key is retained; old primary-only mappings remain supported. Keep a backup of the original export(s).
+5. Open the dashboard and check the latest import status. New bodyweight/mapping preferences are stored per browser. Make a settings backup from the dashboard if you move devices.
+
+### Render
+
+- Build command: `pip install -r requirements.txt`
+- Start command: `python app.py`
+- Health check path: `/health`
+- Environment: set `DASHBOARD_PASSWORD` to a strong secret and optionally `DASHBOARD_USERNAME` (default `admin`). The service uses Render's `PORT` and binds to `0.0.0.0`. Local hosting binds to loopback.
+- The server authenticates the HTML, JS, and CSV endpoint on Render. The health check reveals only OK. Keep the source repository private if it contains personal workout exports. Render reads its own server-side folder, not the computer or phone's path.
+
+### Local
 
 ```sh
 python app.py
 ```
 
-On systems where Python is named python3, run:
+Open http://127.0.0.1:8000. For a custom location: `python app.py --folder "/path/to/Hevy Workouts" --port 8080`. Save your next Hevy exports directly in the selected server or browser folder. The website refreshes while visible every minute or on demand.
+
+## What's new
+
+- **Weighted volume:** direct sets + secondary sets × a configurable fraction (default 0.5, with 0/0.25/0.75/1 alternatives). Direct and indirect counts remain visible. The front/back muscle map can show weighted sets or 28-day performance change.
+- **Recent strength:** median best qualifying session e1RM (or heaviest positive load) during the most recent 28 days vs the preceding 28. Require two qualifying sessions in each window. Keep the previous first/last medians for the date-range filter. Aggregate only primary exercises and show no score when data is insufficient.
+- **Exercise detail:** total reps, average positive working load, set count, session count, latest rolling comparison, highest e1RM, heaviest set and rep records by load across all imported history.
+- **Workload and consistency:** weekly chart, latest/prior 7-day weighted volume, 28-day average per week, distinct training days, days since last direct or secondary involvement (relative to latest logged workout), longest recorded training-day streak, copyable summary. Workload bands are descriptive, not prescriptions. Training logs alone cannot detect true overtraining or recovery.
+- **Bodyweight:** optional manual dated kg measurements or a CSV with `date,weight_kg`. Dates should be ISO YYYY-MM-DD. Shows 7-day mean, change since an observation at least 28 days earlier, relative e1RM and an indexed chart for the selected exercise. A bodyweight reading is matched to the same day or nearest prior reading (maximum 7 days). No bodyweight is invented. Measurements are stored in the current browser; export for backup. Do not put bodyweight files in the workout export folder; import them separately.
+- **Mapping editor:** primary muscle and secondary muscles editable. An explicit alias can combine genuinely comparable exercise names (not barbell/dumbbell or different equipment by default). Merging CSVs still uses the raw exercise name, date and set index, before aliases.
+- **Validation:** CSV schema and numeric/date checks, exact duplicate removal, conflicting duplicate rejection, filename and error details for skipped files. Invalid files do not crash the dashboard; if none are valid the last loaded history is preserved. Use newest complete export mode to reflect deletions.
+- **Backup:** export/import dashboard mapping settings, fractional weight and bodyweight measurements as JSON; raw workout files are still managed separately.
+- **Modular analytics:** pure calculation functions in `analytics.js`, UI and SVG charts in `index.html`, HTTP server only in `app.py`. No framework or database migration.
+
+## Test
+
+Python 3 is enough to run the application. If Node.js 18+ is installed, run:
 
 ```sh
-python3 app.py
+node --test test_analytics.js
 ```
 
-Open http://127.0.0.1:8000 in a browser on the same computer. Leave the terminal running while using the dashboard. Press Ctrl+C to stop the server. The server listens only on the local computer.
+The suite checks working-set rules, Epley formula, fractional volume, early/recent and rolling comparisons, workload boundaries, validation, merge deduplication, bodyweight matching, and optionally your existing export.
 
-## Update the data each month
+## Interpretation
 
-1. In Hevy, open Profile > Settings > Export & Import Data > Export Data > Export Workouts.
-2. Save the CSV directly in the workouts/ folder. You can retain older exports, give each a unique name, or overwrite the preceding file.
-3. Visit the dashboard and the server reads the folder automatically. It refreshes every 60 seconds while the page is visible, when returning to the tab, or when you click Refresh folder.
-
-The original export is included separately as workouts/workout_data.csv so the dashboard is ready to run. No personal data is embedded in index.html.
-
-- Newest complete export (default): uses the CSV containing the latest logged workout, with modification time breaking ties. Choose this to respect edits or deletions in complete Hevy exports.
-- Combine monthly files (deduplicate): merges sets by workout start time, exercise name, and set index; newer records override overlaps. Choose this for separate monthly batches, not to reflect historical deletions.
-
-If you prefer a different folder or port:
-
-```sh
-python app.py --folder "/path/to/Hevy Workouts" --port 8080
-```
-
-Then open http://127.0.0.1:8080.
-
-## Project files
-
-- index.html: complete responsive HTML, CSS, and JavaScript dashboard.
-- app.py: small Python standard-library HTTP server; reads CSV files in the selected folder, without external network services or dependencies.
-- workouts/: your CSV files (directly inside the folder, not in subfolders).
-- README.md: instructions.
-
-You can also open index.html directly as a standalone page, but automatic server-folder updates require app.py. Browser folder selection or CSV import remains available as a fallback. This local server is intentionally not configured for access from other devices. Exported workout logs contain personal information; remove the workouts directory before sharing the project.
-
-## Analytics
-
-The dashboard shows front/back muscle maps, primary and secondary set counts, exercise progress, weekly sets, date filters, training volume, and training frequency. Progress is a comparable logged-exercise performance estimate, not measured muscle growth. The rep-adjusted mode uses Epley estimates for sets of 1–15 reps and compares early/recent median best session performances; scores require four qualifying sessions. Muscle scores are the median of eligible primary exercises. The heaviest-load alternative is also available.
-
-All workouts remain on your computer. No uploads to an external service are made by this local app.
+Training volume uses logged reps and load. Negative assistance and bodyweight-only sets can contribute to set counts but are not positive-load e1RM observations. Weighted sets are an approximate accounting method, not measured hypertrophy. Estimated strength and relative strength cannot establish muscle mass gained or retained. Comparisons depend on similar exercise setup, logging, effort and range of motion. Partial windows without sufficient history are shown as missing rather than extrapolated. Training reports are based on the most recent logged workout, not today's date when your data is stale.
